@@ -64,9 +64,12 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          make package/feeds/packages/curl/compile -j4 V=s
-          make package/feeds/packages/sqlite3/compile -j4 V=s
+          make -j4 tools/install V=s
+          make -j4 toolchain/install V=s
+          make -j4 package/feeds/packages/curl/compile V=s
+          make -j4 package/feeds/packages/sqlite3/compile V=s
           find bin/packages -name 'libcurl*.apk' -o -name 'libsqlite3*.apk'
+
           
       - name: Compile
         shell: bash
