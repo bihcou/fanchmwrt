@@ -64,7 +64,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          make -j$(nproc) V=sc 2>&1 | tee build.log
+          make -j4 V=sc 2>&1 | tee build.log
 
       - name: Upload firmware
         if: success()
