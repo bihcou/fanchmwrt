@@ -59,7 +59,15 @@ jobs:
         run: |
           set -euo pipefail
           make download -j8
-
+          
+      - name: Prebuild libs
+        shell: bash
+        run: |
+          set -euo pipefail
+          make package/feeds/packages/curl/compile -j4 V=s
+          make package/feeds/packages/sqlite3/compile -j4 V=s
+          find bin/packages -name 'libcurl*.apk' -o -name 'libsqlite3*.apk'
+          
       - name: Compile
         shell: bash
         run: |
