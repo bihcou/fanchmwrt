@@ -1,0 +1,82 @@
+name: Build FanchmWrt EA8500
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'ea8500.config'
+      - '.github/workflows/build-ea8500.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Free disk space
+        uses: easimon/maximize-build-space@master
+        with:
+          root-reserve-mb: 8192
+          swap-size-mb: 2048
+          remove-dotnet: 'true'
+          remove-android: 'true'
+          remove-haskell: 'true'
+          remove-codeql: 'true'
+          remove-docker-images: 'true'
+
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y build-essential clang flex bison g++ gawk \
+            gcc-multilib g++-multilib gettext git libncurses5-dev libssl-dev \
+            python3-setuptools rsync swig unzip zlib1g-dev file wget time
+
+      - name: Cache downloads
+        uses: actions/cache@v4
+        with:
+          path: dl
+          key: dl-${{ hashFiles('ea8500.config') }}
+          restore-keys: dl-
+
+      - name: Load config
+        run: |
+          set -euo pipefail
+          cp ea8500.config .config
+          make defconfig
+          grep -E '^CONFIG_TARGET_(SYSTEM|SUBTARGET|PROFILE|DEVICE)' .config
+
+      - name: Update feeds
+        run: |
+          set -euo pipefail
+          ./scripts/feeds update -a
+          ./scripts/feeds install -a
+
+      - name: Download sources
+        run: |
+          set -euo pipefail
+          make download -j8
+
+      - name: Compile
+        shell: bash
+        run: |
+          set -euo pipefail
+          make -j$(nproc) V=sc 2>&1 | tee build.log
+
+      - name: Upload firmware
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fanchmwrt-ea8500
+          path: bin/targets/ipq806x/generic/
+          if-no-files-found: error
+
+      - name: Upload log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
